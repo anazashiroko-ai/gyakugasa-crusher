@@ -1,0 +1,431 @@
+<!doctype html><html lang="ja"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#173d39"><title>段取りカードゲーム</title><style>
+*{box-sizing:border-box}body{margin:0;background:#f5f2e9;color:#193b37;font:15px/1.65 system-ui,sans-serif}main{max-width:760px;margin:auto;padding:24px 16px 40px}header{display:flex;align-items:center;justify-content:space-between;margin-bottom:24px}h1{margin:0;font-size:32px;letter-spacing:.18em}h2{font-size:19px;margin:22px 0 10px}small{font-size:12px}button{font:inherit;cursor:pointer;border:0;border-radius:12px;min-height:48px;padding:10px 16px;background:#e1e8e1;color:#193b37}button:focus-visible{outline:3px solid #cf8b23;outline-offset:3px}button:disabled{cursor:default;opacity:.45}.primary{background:#1e6558;color:white;font-weight:700}.hero{padding:30px 5px}.hero h2{font-size:36px;line-height:1.5}.hero p{max-width:500px;color:#54665f}.wide{width:100%}.round{display:flex;justify-content:space-between;font-size:13px}.scores{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:16px 0}.score{padding:12px 6px;background:#e8e9df;border-radius:12px;text-align:center;font-size:11px}.score:first-child{background:#193b37;color:white}.score b{display:block;font-size:25px}.workspace{background:#fffdf6;border:1px solid #d9dccf;border-radius:18px;padding:20px}.slots{display:flex;gap:8px;margin:14px 0}.slot{flex:1;border:1px dashed #b8c7bc;padding:16px 3px;text-align:center;font-size:12px;border-radius:8px}.filled{background:#dbe9df;border-style:solid}.auto{border-top:1px solid #ddd;padding-top:12px;font-size:13px}.hand{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}.card{text-align:left;background:#fff;border:1px solid #ccc9b9;border-top:5px solid var(--color);padding:14px;min-height:155px}.card .top{display:flex;justify-content:space-between;gap:4px}.card strong{font-size:25px;display:block}.card small{display:block}.hint{color:#5d7069;font-size:13px;min-height:22px}.bar{position:sticky;bottom:0;background:#f5f2e9f5;padding:12px 0 max(12px,env(safe-area-inset-bottom));border-top:1px solid #d9dccf;z-index:2}.buttons{display:flex;gap:8px}.buttons button{flex:1}.bar p{margin:6px 0 0;font-size:12px;text-align:center}details{margin:16px 0;font-size:13px}summary{cursor:pointer;padding:10px}details p{border-bottom:1px solid #ddd;padding:8px}footer{display:flex;justify-content:space-between;align-items:center;margin-top:30px;font-size:11px}.result{background:white;padding:18px;border-radius:14px;margin:10px 0}.result strong{font-size:25px;float:right}.result p{font-size:13px}.notice{background:#f3dfb1;padding:12px;border-radius:10px;font-size:13px}dialog{border:0;border-radius:18px;max-width:620px;width:calc(100% - 24px);max-height:85dvh;padding:22px;color:#193b37}dialog::backdrop{background:#152e28a8}.rules>button{float:right}.rules p,.rules li{font-size:14px} @media(min-width:650px){.hand{grid-template-columns:repeat(5,1fr)}}@media(max-width:360px){main{padding:14px 10px}.card{padding:10px}.score{font-size:10px}}
+
+.people{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:8px}.person{border:1px solid #d9dccf;background:#fffdf6;padding:10px;border-radius:10px}.person p{margin:4px 0 8px;font-size:13px}.person button{margin-right:4px}
+.event-card{margin:12px 0;padding:10px 14px;background:#e5ebe2;border-radius:10px;font-size:13px}.event-card b{display:block;font-size:11px}
+
+.event-alert{background:#f3dfb1;border:2px solid #ac6818}.event-alert strong{font-size:20px}.event-alert p{margin:4px 0}.event-alert fieldset{margin:10px 0;border:1px solid #ac6818;border-radius:10px}.event-alert label{display:flex;align-items:center;gap:8px;min-height:44px;cursor:pointer}
+
+.mode-choices{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,275px),1fr));gap:12px}
+.mode-choices section{display:grid;grid-template-rows:auto 1fr auto;background:#fffdf6;border:1px solid #d9dccf;border-radius:16px;padding:16px}
+.mode-choices h3,.mode-choices p{margin:0 0 10px}
+.supply,.rush{margin:12px 0}
+.rush button{margin:6px 4px 0 0}
+</style><body><main id="app"></main><dialog id="rules"><div class="rules"><button id="close">閉じる</button><h2>遊び方</h2><p>あなた＋CPU３人。基本版は11ラウンド、人間カード版は17ラウンドです。全員が１手番ずつ終えると１ラウンド進みます。初期手札は３枚。最終得点を競い、同点は同順位です。</p><ol><li>手番の最初にイベントを１枚めくり、本人に適用します。休みの手番もめくります。</li><li>イベントの後に４枚引きます。自動化する場合は、引く前に宣言します。</li><li>通常の手動枠は最大２回。自動化を設置した手番からは最大１回です。<span class="people-note">人間カード版では補充後、手動処理の前に営業・同僚・部下の順で効果を処理します。</span></li><li>稼働中なら、手番終了時に選んだ種類だけ最大３枚を自動処理します。</li></ol><h3>ランダムイベント</h3><p>作業札とは別の20枚を全員で使います。平常運転17枚、次のイベント各１枚。使い切ったら混ぜ直します。</p><ul><li>作業の取り消し：手札から１枚選び、「捨て札を確定」を押します。CPUは自動処理の対象外を優先して捨てます。</li><li>手戻り：進行中のタスクに最後に置いた札を１枚捨てます。残りが０枚ならタスクは消滅します。「特」の消費済み材料は戻りません。<span class="people-note">部下が預かった仕事はそのままです。</span></li><li>飛び込み依頼：作業札を１枚余分に引きます。</li></ul><p>対象がない場合は影響なし。イベント後に、自動化を設置するか決めます。</p><h3>仕事を進める</h3><p>単純は「整理」と「連絡」の２種類。どちらも１枚ですぐ１点。複雑・中：２枚で３点。複雑・高：３枚で６点。複雑・特：２枚で５点、開始時に単純１枚を材料として消費（得点なし・手動枚数に含めない）。材料にはどちらの単純も使えます。両方ある場合、自動化対象外を優先します。未設置なら整理を優先します。</p><p>複雑作業は同時に１件だけ。開始した手番には進められず、次の手番から複雑札を１枚ずつ重ねます。重ねる札の種類は問いません。完了後に手動枠が余っていれば、別の作業を開始できます。</p><h3>自動化</h3><p>設置は各自１回。「整理」か「連絡」を選び、ゲーム中は変更できません。もう片方は手動で処理できます。設置した手番と次の自分の手番は自動処理がありません。イベント・補充・通常の手動枠１回はあります。設置の翌々手番から自動処理が稼働します。</p><section id="people-rules"><h3>人間カード版の追加ルール</h3><p>各自、４種類を１枚ずつ候補として持ち、同時に２種類まで配置できます。任意の入れ替えはできず、埋まった枠が空くのは先輩が退場したときだけです。自分の場には同じ種類を１枚まで置けます。他のプレイヤーも同じ種類を選べます。自分の手番の手動処理で「連絡」と「整理」を各１枚、順不同で出します。準備は一度に１人分です。１枚につき手動枠１回を使い、準備札は得点なしで捨て札にします。手動枠が２回分あれば同じ手番に２枚出せます。別の手番に１枚ずつ出すこともできます。両方を出すと配置され、次の自分の手番から働きます。通常補充のあと、営業、同僚、部下の順に効果を処理します。</p><ul><li>先輩は４手番だけ手動枠を１枚増やします。４手番目の終了時に退場し、その枠に別の人を配置できます。先輩は再配置できません。部下が仕事を完了した手番は、先輩が部下を指導するため、その手番の追加手動枠は無効です。部下の処理と得点は成立します。</li><li>営業は「高」「中」を合わせて最大２枚、同僚は「連絡」「整理」のいずれか１枚を手札に加えます。通常補充の後、共有山札の上から該当札を取ります。営業は０〜２枚、同僚は０〜１枚の範囲で、取る枚数を選びます。対象外の札は元の順で作業山札の一番上に戻します。足りない場合はある分だけ取り、作業捨て札は混ぜ直しません。０枚なら山札を見ません。</li><li>部下が空いていて、補充後に手札に「中」と「特」が各１枚あれば、必ず各１枚を預かり、プレイヤーの進行中の作業とは別に着手します。次の自分の手番の補充後に「中」を１件完了して３点を得ます。完了した手番には次の仕事に着手しません。着手も完了も手動枠を使いません。</li></ul><h3>組み合わせ効果</h3><p>各効果は１局に１回です。両方がその手番の開始時に有効であることが条件です。</p><ul><li>先輩＋営業。前の自分の手番までに着手した札１枚の「高」を、その手番に営業から受け取った札で手動枠を１回使って進めると、同じ手番に手動枠を使わず、手札の複雑札をもう１枚重ねられます。その２枚で完了すれば通常の６点に３点加えます。</li><li>営業＋同僚。手札の「連絡」「整理」「高」「中」を各１枚使い、手動枠１回で「高」を１件完了して６点。進行中の作業はそのままです。</li></ul></section><h3>終了時の集計</h3><p><b>最終得点＝獲得点−残り手札枚数−未完了タスクに置いた枚数。</b><span class="people-note">部下が預かったまま終わった「中」と「特」も、計２点の減点です。</span>未完了の作業には得点がありません。特の材料は開始時に消費済みとなり、未完了の減点には含みません。</p><p>手札の上限はありません。作業山札は共有68枚（整理17／連絡17／中12／高8／特14）。山札が尽きたら捨て札を混ぜます。両方尽きたら引ける分だけ引きます。</p><h3>この試作について</h3><p>CPUはイベントを処理したあと、手札・進行中のタスク・残り手番を見て自動化を判断します。整理・連絡の設置、翌手番への先送り、見送りを試算し、最終得点の見込みが最も高い案を選びます。デジタル版はプレイヤー１人とCPU３人で遊ぶ試作です。学習効果や人間が遊ぶ場合の所要時間は未検証です。</p></div></dialog><script>
+(function(root){
+const names=['整理','複雑・中','複雑・高','複雑・特','連絡'],need=[1,2,3,2,1],pts=[1,3,6,5,1],counts=[17,12,8,14,17];
+const simple=k=>k===0||k===4,DRAW=4;
+const modes = {
+  basic: {name: '基本版', rounds: 11},
+  people: {name: '人間カード版', rounds: 17}
+};
+const roundsFor = s => modes[s.mode].rounds;
+const PEOPLE_LIMIT = 2, SENIOR_TURNS = 4;
+const people = {
+  senior: {name:'先輩', effect:'４手番だけ手動枠＋１。部下が仕事を完了した手番は、指導のため追加枠なし。退場後は再配置不可'},
+  sales: {name:'営業', effect:'毎手番、共有山札から「高」「中」を０〜２枚受け取る'},
+  colleague: {name:'同僚', effect:'毎手番、共有山札から「連絡」「整理」を０〜１枚受け取る'},
+  junior: {name:'部下', effect:'「中」と「特」を各１枚預かり、次の自分の手番に３点。完了した手番には次の仕事に着手しない'}
+};
+const material=p=>p.hand[p.target===0?4:0]?(p.target===0?4:0):p.hand[p.target===0?0:4]?(p.target===0?0:4):null;
+const sum=a=>a.reduce((x,y)=>x+y,0), shuffle=(a,random=Math.random)=>{for(let i=a.length-1;i>0;i--){let j=Math.floor(random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a};
+function draw(s,p,amount=3){let a=[];for(let n=0;n<amount;n++){if(!s.deck.length)s.deck=shuffle(s.discard.splice(0),s.random);if(!s.deck.length)break;let k=s.deck.pop();p.hand[k]++;a.push(k)}return a}
+const eventCards = [...Array(17).fill('quiet'), 'rework', 'interruption', 'request'];
+function discardForEvent(s, player, card) {
+  const before = sum(player.hand);
+  player.hand[card]--;
+  s.discard.push(card);
+  return '作業の取り消し：' + names[card] + 'を１枚捨てました · 手札 ' + before + ' → ' + sum(player.hand) + '枚';
+}
+function confirmDiscard(s, card) {
+  const player = s.players[0];
+  if (s.phase !== 'ready' || !s.pendingDiscard || !Number.isInteger(card) || !player.hand[card]) return false;
+  s.event = discardForEvent(s, player, card);
+  s.pendingDiscard = false;
+  return true;
+}
+function revealEvent(s, playerIndex) {
+  const player = s.players[playerIndex];
+  if (!s.events.length) s.events = shuffle([...eventCards],s.random);
+  const kind = s.events.pop();
+  if (kind === 'rework') {
+    if (!player.active) return '手戻り：進行中のタスクなし · タスクの札 0 → 0枚';
+    const task = player.active;
+    const before = task.cards.length;
+    const card = player.active.cards.pop();
+    s.discard.push(card);
+    if (!player.active.cards.length) player.active = null;
+    return '手戻り：' + names[task.kind] + 'から' + names[card] + 'を１枚捨てました · タスクの札 ' + before + ' → ' + task.cards.length + '枚' + (player.active ? '' : ' · タスク消滅');
+  }
+  if (kind === 'interruption') {
+    const hand = player.hand.flatMap((count, card) => Array(count).fill(card));
+    if (!hand.length) return '作業の取り消し：捨てる札なし · 手札 0 → 0枚';
+    if (playerIndex === 0) {
+      s.pendingDiscard = true;
+      return '作業の取り消し：捨てる手札を１枚選び、確定してください · 手札 ' + hand.length + ' → ' + (hand.length - 1) + '枚（予定）';
+    }
+    const preferred = hand.filter(card => card !== player.target);
+    const pool = preferred.length ? preferred : hand;
+    return discardForEvent(s, player, pool[Math.floor((s.random ?? Math.random)() * pool.length)]);
+  }
+  if (kind === 'request') {
+    const before = sum(player.hand);
+    const [card] = draw(s, player, 1);
+    return '飛び込み依頼：' + (card === undefined ? '引ける札なし' : names[card] + 'を１枚追加') + ' · 手札 ' + before + ' → ' + sum(player.hand) + '枚';
+  }
+  return '平常運転：影響なし';
+}
+function create(mode){let s={mode,round:1,phase:'ready',events:[],event:'',pendingDiscard:false,deck:shuffle(counts.flatMap((n,k)=>Array(n).fill(k))),discard:[],players:['あなた','CPU アオ','CPU キイ','CPU モモ'].map(name=>({name,hand:[0,0,0,0,0],points:0,active:null,installed:0,target:null,auto:0,done:[0,0,0,0,0],people:[]})),log:[],turn:null};s.players.forEach(p=>draw(s,p));s.event=revealEvent(s,0);return s}
+function begin(s,i,target=null,event=s.event){if(i===0&&s.pendingDiscard)return false;let p=s.players[i];if(simple(target)&&!p.installed){p.installed=s.round;p.target=target;}let rest=p.installed>0&&s.round===p.installed+1;s.turn={i,rounds:roundsFor(s),slots:(p.installed?1:2)+(p.people.includes('senior')?1:0),advanced:false,rest,automated:p.installed>0&&s.round>=p.installed+2,actions:[],event,drawn:draw(s,p,DRAW),team:[...p.people],salesCards:[0,0,0,0,0],supply:p.people.filter(id=>id==='sales'||id==='colleague').sort().reverse()};s.phase='action';if(!s.turn.supply.length)applyJunior(s,p)}
+function applyJunior(s, p) {
+  const t = s.turn;
+  if (!t.team.includes('junior')) return;
+  if (p.juniorBusy) {
+    p.juniorBusy = false;
+    s.discard.push(1, 3);
+    p.points += pts[1];
+    p.done[1]++;
+    t.actions.push('部下：中を１件完了（３点）');
+    if (t.team.includes('senior')) {
+      t.slots--;
+      t.actions.push('先輩：部下を指導したため、追加手動枠なし');
+    }
+    return;
+  }
+  if (p.hand[1] && p.hand[3]) {
+    if (t.salesCards[1] === p.hand[1]) t.salesCards[1]--;
+    p.hand[1]--;
+    p.hand[3]--;
+    p.juniorBusy = true;
+    t.actions.push('部下：中と特を預かり着手（次の手番に完了）');
+  }
+}
+
+function chooseSupply(s, limit) {
+  const t = s.turn;
+  const person = t?.supply[0];
+  const max = person === 'sales' ? 2 : 1;
+  if (s.phase !== 'action' || !person || !Number.isInteger(limit) || limit < 0 || limit > max) return false;
+  const p = s.players[t.i];
+  const added = [];
+  for (let index = s.deck.length - 1; index >= 0 && added.length < limit; index--) {
+    const card = s.deck[index];
+    const matches = person === 'sales' ? card === 1 || card === 2 : simple(card);
+    if (!matches) continue;
+    s.deck.splice(index, 1);
+    p.hand[card]++;
+    if (person === 'sales') t.salesCards[card]++;
+    added.push(names[card]);
+  }
+  t.actions.push(people[person].name + '：' + (added.length ? added.join('・') + 'を追加' : limit ? '山札に対象札なし' : '補充を見送った'));
+  t.supply.shift();
+  if (!t.supply.length) applyJunior(s,p);
+  return true;
+}
+
+const contractCards = [0, 4, 2, 1];
+function canContract(p, t) {
+  return Boolean(t?.slots && !t.supply.length && !p.contractUsed &&
+    t.team.includes('sales') && t.team.includes('colleague') && contractCards.every(card => p.hand[card]));
+}
+function contract(s) {
+  const t = s.turn;
+  if (s.phase !== 'action' || !t) return false;
+  const p = s.players[t.i];
+  if (!canContract(p,t)) return false;
+  for (const card of contractCards) {
+    if (t.salesCards[card] === p.hand[card]) t.salesCards[card]--;
+    p.hand[card]--;
+  }
+  s.discard.push(...contractCards);
+  t.slots--;
+  p.contractUsed = true;
+  p.done[2]++;
+  p.points += pts[2];
+  t.actions.push('営業＋同僚：高を１件完了（６点）');
+  return true;
+}
+
+function canRush(p, t) {
+  return !p.rushUsed && t.team.includes('senior') && t.team.includes('sales') &&
+    p.active?.kind === 2 && p.active.cards.length === 1 && !t.advanced && t.slots >= 1;
+}
+
+function chooseCpuSupply(s) {
+  const t = s.turn, p = s.players[t.i];
+  while (t.supply.length) {
+    const teamContract = t.team.includes('sales') && t.team.includes('colleague') && !p.contractUsed;
+    if (t.supply[0] === 'sales') {
+      const onHand = sum(p.hand.slice(1,4));
+      const hungry = t.team.includes('junior') && !p.juniorBusy && s.round < roundsFor(s) && p.hand[3] && !p.hand[1];
+      const amount = canRush(p,t) ? 2 : hungry ||
+        (teamContract && (!p.hand[1] || !p.hand[2])) || (!onHand && s.round < roundsFor(s)) ? 1 : 0;
+      chooseSupply(s,amount);
+    } else {
+      const feedsAutomation = t.automated && p.hand[p.target] < 3;
+      const missingPrep = p.preparation && !p.hand[p.preparation.card === 0 ? 4 : 0];
+      const readyContract = teamContract && p.hand[1] && p.hand[2] && (!p.hand[0] || !p.hand[4]);
+      chooseSupply(s,feedsAutomation || missingPrep || readyContract ? 1 : 0);
+    }
+  }
+}
+
+function cpuCard(p,t,round) {
+  const legal = [0,1,2,3,4].filter(card => !reason(p,t,card));
+  if (canRush(p,t)) {
+    const salesCard = legal.find(card => t.salesCards[card]);
+    if (salesCard !== undefined) return salesCard;
+  }
+  const complex = p.active
+    ? legal.find(card => !simple(card))
+    : [3,2,1].find(card => legal.includes(card) && need[card] <= t.rounds + 1 - round);
+  const manual = [0,4].find(card => legal.includes(card) && (!t.automated || card !== p.target || p.hand[card] > 3));
+  return complex ?? manual;
+}
+
+function canPrepare(p, t, person, card) {
+  return Boolean(t?.slots && !t.supply.length && !(person === 'senior' && p.seniorUntil) && p.people.length < PEOPLE_LIMIT && !p.people.includes(person) &&
+    Object.hasOwn(people, person) &&
+    simple(card) && p.hand[card] &&
+    (!p.preparation || (p.preparation.person === person && p.preparation.card !== card)));
+}
+
+function preparePerson(s, person, card) {
+  const t = s.turn;
+  if (s.mode !== 'people' || s.phase !== 'action' || !t) return false;
+  const p = s.players[t.i];
+  if (!canPrepare(p, t, person, card)) return false;
+  p.hand[card]--;
+  t.slots--;
+  s.discard.push(card);
+  if (p.preparation) {
+    p.preparation = null;
+    p.people.push(person);
+    if (person === 'senior') p.seniorUntil = s.round + SENIOR_TURNS;
+    t.actions.push(people[person].name + 'を配置（次の自分の手番から）');
+  } else {
+    p.preparation = {person, card};
+    t.actions.push(people[person].name + 'に「' + names[card] + '」を出した');
+  }
+  return true;
+}
+
+function isRushFinisher(p, t, card) {
+  return Boolean(t.rushReady && p.active?.kind === 2 && !simple(card));
+}
+function reason(p,t,k){if(!p.hand[k])return '手札なし';if(t.supply.length)return '先に補充を選択';if(!t.slots&&!isRushFinisher(p,t,k))return '手動処理は終了';if(simple(k))return '';if(p.active&&t.advanced&&!t.rushReady)return '次の手番から進行';if(!p.active&&k===3&&material(p)===null)return '材料の単純が必要';return ''}
+function play(s,k,useSalesCombo=true){let t=s.turn,p=s.players[t.i];if(reason(p,t,k))return false;const startRush=useSalesCombo&&canRush(p,t)&&t.salesCards[k]>0;if(t.salesCards[k]&&(startRush||t.salesCards[k]===p.hand[k]))t.salesCards[k]--;p.hand[k]--;if(!isRushFinisher(p,t,k))t.slots--;if(simple(k)){p.points++;p.done[k]++;s.discard.push(k);t.actions.push(names[k]+'を処理')}else if(!p.active){p.active={kind:k,cards:[k]};t.advanced=true;if(k===3){const used=material(p);p.hand[used]--;s.discard.push(used);t.actions.push('材料：'+names[used])}t.actions.push(names[k]+'を開始')}else{const rushed=t.rushReady;t.rushReady=startRush;p.active.cards.push(k);t.advanced=true;if(startRush)t.actions.push('先輩＋営業：この手番に手動枠なしでもう１枚重ねられる');if(p.active.cards.length===need[p.active.kind]){p.points+=pts[p.active.kind];if(rushed){p.rushUsed=true;p.points+=3;t.actions.push('先輩＋営業：高を仕上げて＋３点')}p.done[p.active.kind]++;s.discard.push(...p.active.cards);t.actions.push(names[p.active.kind]+'を完了');p.active=null}else t.actions.push('複雑作業を進行')}return true}
+function finish(s){let t=s.turn,p=s.players[t.i],n=t.automated?Math.min(3,p.hand[p.target]):0;if(n){p.hand[p.target]-=n;p.points+=n;p.auto+=n;p.done[p.target]+=n;s.discard.push(...Array(n).fill(p.target));}if(p.seniorUntil===s.round&&p.people.includes('senior')){p.people=p.people.filter(id=>id!=='senior');t.actions.push('先輩が退場')}s.log.push({round:s.round,name:p.name,event:t.event,text:(t.actions.join('、')||'手動処理なし')+(t.rest?' ／ 自動化準備中':'')+(n?' ／ 自動 '+n+'枚':'')});s.turn=null}
+function playCpuTurn(s, i, target, event, recruit = false) {
+  begin(s, i, target, event);
+  const p = s.players[i], t = s.turn;
+  chooseCpuSupply(s);
+  contract(s);
+  if (recruit && s.mode === 'people' && p.people.length < PEOPLE_LIMIT && s.round < roundsFor(s)) {
+    const preference = [];
+    if (p.hand[1] && p.hand[3]) preference.push('junior');
+    if (simple(p.target)) preference.push('colleague');
+    if (p.active && !sum(p.hand.slice(1, 4))) preference.push('sales');
+    preference.push('senior', 'junior', 'colleague', 'sales');
+    const person = p.preparation?.person ?? preference.find(id => !p.people.includes(id) && !(id === 'senior' && p.seniorUntil));
+    const canStart = s.round <= roundsFor(s) - 3 && p.hand[0] && p.hand[4];
+    if (p.preparation || canStart) {
+      for (const card of [4, 0]) preparePerson(s, person, card);
+    }
+  }
+  while (t.slots || t.rushReady) {
+    const card = cpuCard(p,t,s.round);
+    if (card === undefined) break;
+    play(s, card);
+  }
+  finish(s);
+}
+
+function chooseCpuAutomation(s, i) {
+  const rounds = roundsFor(s);
+  const p = s.players[i];
+  if (p.installed || s.round > rounds - 2) return null;
+
+  // Only use cards this player can account for. Other hands and the actual
+  // draw order stay hidden. Replay each plan against the same sample.
+  const unseen = counts.map((count, card) => count - p.hand[card]);
+  s.discard.forEach(card => unseen[card]--);
+  s.players.forEach(player => {
+    player.active?.cards.forEach(card => unseen[card]--);
+    if (player.juniorBusy) {
+      unseen[1]--;
+      unseen[3]--;
+    }
+  });
+  const pool = unseen.flatMap((count, card) => Array(count).fill(card));
+  const plans = [
+    {round: rounds + 1, target: null},
+    {round: s.round, target: 0},
+    {round: s.round, target: 4}
+  ];
+  if (s.round < rounds - 2) plans.push({round: s.round + 1, target: 0}, {round: s.round + 1, target: 4});
+
+  // Keep the estimates repeatable and independent of the real deck shuffle.
+  for (let sample = 1; sample <= 16; sample++) {
+    for (const plan of plans) {
+      let seed = (sample + s.round * 16) * 2654435761 >>> 0;
+      const random = () => {
+        seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
+        return seed / 4294967296;
+      };
+      const projected = {
+        mode: s.mode, round: s.round, deck: shuffle([...pool], random).slice(0, s.deck.length),
+        discard: [...s.discard], events: shuffle([...eventCards], random),
+        players: [null, {
+          ...p, hand: [...p.hand], done: [...p.done],
+          active: p.active && {...p.active, cards: [...p.active.cards]}
+        }],
+        log: [], random
+      };
+      for (; projected.round <= rounds; projected.round++) {
+        const event = projected.round === s.round ? '' : revealEvent(projected, 1);
+        playCpuTurn(projected, 1, projected.round === plan.round ? plan.target : null, event);
+      }
+      plan.total = (plan.total ?? 0) + score(projected.players[1]);
+    }
+  }
+  const best = plans.reduce((a, b) => b.total > a.total ? b : a);
+  return best.round === s.round ? best.target : null;
+}
+
+function cpu(s, i) {
+  const event = revealEvent(s, i);
+  playCpuTurn(s, i, chooseCpuAutomation(s, i), event, true);
+}
+function end(s){finish(s);for(let i=1;i<4;i++)cpu(s,i);if(s.round===roundsFor(s))s.phase='finished';else{s.round++;s.phase='ready';s.event=revealEvent(s,0)}}
+const unfinished=p=>(p.active?.cards.length??0)+(p.juniorBusy?2:0);
+const penalty=p=>sum(p.hand)+unfinished(p),score=p=>p.points-penalty(p);
+function validate(s){let c=[0,0,0,0,0];[...s.deck,...s.discard].forEach(k=>c[k]++);s.players.forEach(p=>{p.hand.forEach((n,k)=>{if(n<0)throw Error('negative');c[k]+=n});if(p.active)p.active.cards.forEach(k=>c[k]++);if(p.juniorBusy){c[1]++;c[3]++;}if(p.points!==p.done.reduce((n,x,k)=>n+x*pts[k],p.rushUsed?3:0))throw Error('score')});if(c.some((n,k)=>n!==counts[k]))throw Error('cards');return true}
+const api={modes,roundsFor,people,canRush,unfinished,chooseSupply,chooseCpuSupply,canContract,contract,cpuCard,canPrepare,preparePerson,revealEvent,confirmDiscard,simple,names,need,pts,counts,sum,create,begin,reason,play,end,finish,cpu,penalty,score,validate};if(typeof module!=='undefined')module.exports=api;root.Dandori=api;
+})(typeof window==='undefined'?globalThis:window);
+
+</script><script>
+const G = Dandori;
+const root = document.querySelector('#app');
+const key = 'dandori-mobile-v076';
+let s = null;
+let message = '';
+let saveError = false;
+
+function savedGame(mode) {
+  try {
+    const game = JSON.parse(localStorage.getItem(key + '-' + mode));
+    if (game?.mode === mode) {
+      G.validate(game);
+      return game;
+    }
+  } catch {}
+  return null;
+}
+function save() {
+  try {
+    localStorage.setItem(key + '-' + s.mode, JSON.stringify(s));
+  } catch {
+    saveError = true;
+  }
+}
+function modeMenu() {
+  return '<section class="hero"><h2>遊ぶルールを選ぶ</h2><p>あなた＋CPU３人</p><div class="mode-choices">' +
+    Object.entries(G.modes).map(([mode, info]) => {
+      const saved = savedGame(mode);
+      return `<section><h3>${info.name} · ${info.rounds}ラウンド</h3>
+        <p>${mode === 'basic' ? '手動処理と自動化で仕事を片づけます。' : '連絡と整理を使って、仕事を任せる人を配置します。'}</p>
+        <button class="primary wide" data-a="start" data-mode="${mode}">${saved && saved.phase !== 'finished' ? '続きから遊ぶ' : '新しく遊ぶ'}<span style="display:block;font-size:12px">${info.name}</span></button>
+      </section>`;
+    }).join('') + '</div></section>';
+}
+function auto(p){if(!p.installed)return '未設置';if(s.round===p.installed)return G.names[p.target]+'を設置中：自動処理は翌々手番から';if(s.round===p.installed+1)return '準備中：次の手番から'+G.names[p.target]+'を自動処理';return '稼働中：'+G.names[p.target]+'を最大３枚／手番'}
+function eventPanel(player) {
+  const [name, ...parts] = s.event.split('：');
+  let panel = '<section class="event-card ' + (name === '平常運転' ? '' : 'event-alert') + '" aria-label="ランダムイベント"><b>あなたの手番開始 · イベント</b><div role="status"><strong>' + name + '</strong><p>' + parts.join('：') + '</p></div>';
+  if (s.pendingDiscard) {
+    panel += '<fieldset><legend>捨てる札を選ぶ</legend>';
+    for (const card of [0,4,1,2,3]) {
+      if (player.hand[card]) panel += '<label><input type="radio" name="discard" value="' + card + '"> ' + G.names[card] + ' ×' + player.hand[card] + '</label>';
+    }
+    panel += '</fieldset><button class="primary wide" data-a="confirm-discard" disabled>捨て札を確定</button>';
+  }
+  return panel + '</section>';
+}
+root.addEventListener('change', event => {
+  if (event.target.matches('input[name="discard"]')) root.querySelector('[data-a="confirm-discard"]').disabled = false;
+});
+function peoplePanel(p, t) {
+  const placed = p.people.map(id => {
+    const person = G.people[id];
+    return '<article class="person"><b>' + person.name + ' · 配置済み' + (id==='senior'?'（残り'+Math.min(4,p.seniorUntil-s.round+1)+'手番）':'') + '</b><p>' + person.effect + '</p>' +
+      (id==='junior'&&p.juniorBusy ? '<p><b>処理中（中・特 各１枚）</b> · ' +
+        (s.round===G.roundsFor(s) && s.phase==='action' && !t.supply.length ? '終了時に−２点' : '次の完了で３点') + '</p>' : '') + '</article>';
+  }).join('');
+  const candidates = p.people.length === 2 ? [] : Object.entries(G.people)
+    .filter(([id]) => !p.people.includes(id) && !(id==='senior' && p.seniorUntil) && (!p.preparation || p.preparation.person === id));
+  const hint = candidates.length ? '<p class="hint">連絡と整理を各１枚出して配置。１枚につき手動枠１回。</p>' : '';
+  return '<h2>人間カード ' + p.people.length + ' / 2</h2>' + hint + '<section class="people">' + placed +
+    candidates.map(([id, person]) => '<article class="person"><b>' + person.name + '</b><p>' + person.effect + '</p>' +
+      [4,0].map(card => {
+        if (p.preparation?.card === card) return '<small>' + G.names[card] + ' 済</small> ';
+        const enabled = s.phase === 'action' && G.canPrepare(p,t,id,card);
+        return '<button data-a="prepare-person" data-person="' + id + '" data-k="' + card + '"' +
+          (enabled ? '' : ' disabled') + '>' + G.names[card] + 'を出す</button>';
+      }).join('') + '</article>').join('') + '</section>';
+}
+function render(){const expanded = s?.mode === 'people'; const rounds = s ? G.roundsFor(s) : 0; let h='<header><div><small>DANDORI / CARD GAME</small><h1>段取り</h1><small>単純を任せて、複雑を進める。</small></div><button data-a="rules">遊び方</button></header>';
+if(!s) h+=modeMenu();
+else if(s.phase==='finished'){h+='<h2>最終結果</h2><p>獲得点 − 手札 − 未完了タスク</p>';let rank=[...s.players].sort((a,b)=>G.score(b)-G.score(a));rank.forEach(p=>{let pos=1+rank.filter(q=>G.score(q)>G.score(p)).length;h+=`<section class="result">${pos}位　${p.name}<strong>${G.score(p)} 点</strong><p>獲得 ${p.points} − 手札 ${G.sum(p.hand)} − 未完了 ${G.unfinished(p)}<br>自動化 ${p.installed||'なし'}${p.installed?'手番目':''} ／ 自動処理 ${p.auto}枚<br>${expanded ? '人間カード '+(p.people.map(id=>G.people[id].name).join('・')||'なし')+'<br>' : ''}完了：整理 ${p.done[0]} ／ 連絡 ${p.done[4]} ／ 中 ${p.done[1]} ／ 高 ${p.done[2]} ／ 特 ${p.done[3]}</p></section>`});h+='<button class="primary wide" data-a="menu">モード選択に戻る</button>'}
+else{let p=s.players[0],t=s.turn,ready=s.phase==='ready';h+=`<div class="round"><span><b>${s.round}</b> / ${rounds} ラウンド · ${G.modes[s.mode].name}</span><span>山札 ${s.deck.length} · 捨て札 ${s.discard.length}</span></div>${eventPanel(p)}<section class="scores">${s.players.map(q=>`<div class="score">${q.name}<b>${q.points}<small> 点</small></b>手札 ${G.sum(q.hand)}枚<br>${q.active?G.names[q.active.kind]+' '+q.active.cards.length+'/'+G.need[q.active.kind]:'タスクなし'}</div>`).join('')}</section><h2>あなたのタスク場</h2><section class="workspace">`;
+if(p.active){let a=p.active;h+=`<b>${G.names[a.kind]}</b> · 完了で${G.pts[a.kind]}点<div class="slots">${Array.from({length:G.need[a.kind]},(_,i)=>`<div class="slot ${i<a.cards.length?'filled':''}">${i<a.cards.length?G.names[a.cards[i]]:'未完了'}</div>`).join('')}</div><p class="hint">複雑札なら、種類を問わず重ねられます。</p>`}else h+='<b>次はどの仕事を始める？</b><p class="hint">複雑作業は、同時に１件だけ進められます。</p>';
+if(t?.supply.length){const person=t.supply[0];h+='<section class="notice supply"><b>'+G.people[person].name+'から何枚受け取る？</b><div class="buttons">'+Array.from({length:person==='sales'?3:2},(_,n)=>'<button data-a="supply" data-k="'+n+'">'+(n?n+'枚':'見送る')+'</button>').join('')+'</div></section>';}
+h+=`<div class="auto">自動化 · ${auto(p)}</div></section><h2>手札 ${G.sum(p.hand)}枚 <small>${s.pendingDiscard?'先に捨て札を確定':ready?'まず４枚引きます':t.supply.length?'先に追加補充を選択':'手動枠 あと'+t.slots+'回'}</small></h2><section class="hand">`;
+[0,4,1,2,3].forEach(k=>{const name=G.names[k];let why=s.pendingDiscard?'捨て札の選択中':ready?'引いてから選択':G.reason(p,t,k),act=why||(G.simple(k)?'１枚処理する':p.active?(t.rushReady?'手動枠なしで高を完了':'この札で進める'):'この作業を始める');h+=`<button class="card" style="--color:${['#9da777','#5e938a','#b7a2cc','#d4a15d','#7193b0'][k]}" data-a="play" data-k="${k}" ${why?'disabled':''} aria-label="${name} ${p.hand[k]}枚 ${act}"><span class="top"><b>${name}</b><span>×${p.hand[k]}</span></span><strong>${G.pts[k]}<small style="display:inline"> 点</small></strong><small>${['すぐ完了','２枚・２手番','３枚・３手番','２枚・２手番＋単純１枚','すぐ完了'][k]}</small>${t?.salesCards[k] ? `<small>営業から ${t.salesCards[k]}枚</small>` : ''}<small>${act}</small></button>`});h+='</section><p class="hint" aria-live="polite">'+message+'</p>';
+if(expanded) h+=peoplePanel(p,t);
+if (t && !t.supply.length && G.canRush(p,t) && t.salesCards.some(Boolean)) {
+  h+='<section class="notice rush"><b>先輩＋営業で「高」を仕上げる</b><br>' +
+    t.salesCards.map((count, card) => count
+      ? `<button data-a="rush" data-k="${card}">営業の${G.names[card]}を重ねる</button>`
+      : '').join('') + '</section>';
+}
+if(t && G.canContract(p,t))h+='<button class="primary wide" data-a="contract">営業＋同僚で「高」を完了（６点）</button>';
+
+
+if(G.unfinished(p)&&s.round===rounds)h+='<p class="notice">最終手番です。未完了で残った札は、１枚につき−１点です。</p>';
+if(!s.pendingDiscard&&!t?.supply.length)h+='<div class="bar">'+(ready?`<div class="buttons"><button class="primary" data-a="draw">４枚引く</button>${!p.installed?'<button data-a="install" data-k="0">整理を自動化</button><button data-a="install" data-k="4">連絡を自動化</button>':''}</div><p>${!p.installed?'設置後に４枚引きます。自動処理は翌々手番からです。':auto(p)}</p>`:`<button class="primary wide" data-a="end">${s.round===rounds?'最後の手番を終える':'手番を終える'}${t.automated?' · '+G.names[p.target]+Math.min(3,p.hand[p.target])+'枚を自動処理':''}</button><p>${t.rushReady?'複雑札をもう１枚、手動枠なしで重ねられます。':t.slots?'出せる枚数が残っていても終了できます。':'次へ進めます。'}</p>` )+'</div>';
+}
+if(s&&s.log.length)h+=`<details><summary>これまでの記録（${s.log.length}手番）</summary>${s.log.map(l=>`<p>${l.round}ラウンド · ${l.name}<br>${l.event}<br>${l.text}</p>`).join('')}</details>`;
+h+=`<footer><span>毎手番４枚配布 · 未完了も１枚−１点</span>${s&&s.phase!=='finished'?'<div class="buttons"><button data-a="menu">モード選択</button><button data-a="new">最初から</button></div>':''}</footer>${saveError?'<p>このブラウザでは途中保存ができません。</p>':''}`;root.innerHTML=h}
+root.addEventListener('click',e=>{let b=e.target.closest('button[data-a]');if(!b)return;let a=b.dataset.a;if(a==='rules'){
+  document.querySelectorAll('#people-rules, .people-note').forEach(element => { element.hidden = s?.mode === 'basic'; });
+  document.querySelector('#rules').showModal();
+  return;
+}
+if(a==='menu'){
+  s = null;
+  message = '';
+  render();
+  window.scrollTo(0,0);
+  return;
+}if(a==='new'&&s.phase!=='finished'&&!confirm('現在のゲームを終了し、最初から遊びますか？'))return;
+if (s && s.pendingDiscard && a !== 'new') {
+  const selected = root.querySelector('input[name="discard"]:checked');
+  if (a === 'confirm-discard' && selected && G.confirmDiscard(s, Number(selected.value))) {
+    message = '';
+    G.validate(s);
+    save();
+    render();
+    root.querySelector('.event-alert').scrollIntoView({block:'nearest'});
+  }
+  return;
+}
+if(a==='start'||a==='new'){
+  const mode = a === 'start' ? b.dataset.mode : s.mode;
+  const saved = a === 'start' ? savedGame(mode) : null;
+  s = saved && saved.phase !== 'finished' ? saved : G.create(mode);
+  message = saved && s === saved ? '保存した手番から再開しました。' : '初期手札を３枚配りました。';
+  window.scrollTo(0,0);
+}if(a==='draw'||a==='install'){if(s.phase!=='ready'||G.begin(s,0,a==='install'?Number(b.dataset.k):null)===false)return;message=['引いた札：'+(s.turn.drawn.map(k=>G.names[k]).join('・')||'なし'),...s.turn.actions].join(' ／ ')}if(a==='supply'){if(!G.chooseSupply(s,Number(b.dataset.k)))return;message=s.turn.actions.slice(-2).join(' ／ ')}if(a==='contract'){if(!G.contract(s))return;message=s.turn.actions.at(-1)}if(a==='prepare-person'){if(!G.preparePerson(s,b.dataset.person,Number(b.dataset.k)))return;message=s.turn.actions.at(-1)}if(a==='play'||a==='rush'){if(!G.play(s,Number(b.dataset.k),a==='rush'))return;message=s.turn.actions.slice(-2).join(' ／ ')}if(a==='end'){G.end(s);message='CPU３人の手番も終了しました。';window.scrollTo(0,0)}G.validate(s);save();render()});document.querySelector('#close').onclick=()=>document.querySelector('#rules').close();render();
+
+</script></body></html>
